@@ -132,6 +132,86 @@
       "9780767924238"
     ]
   },
+  "athletics": {
+    "kicker": "Patriots Athletics",
+    "records": [
+      {
+        "sport": "Football",
+        "record": "14-0"
+      },
+      {
+        "sport": "Boys Basketball",
+        "record": "5-0"
+      },
+      {
+        "sport": "Girls Basketball",
+        "record": "6-1"
+      }
+    ],
+    "results": [
+      {
+        "sport": "Girls Basketball",
+        "date": "Fri, Dec 11",
+        "homeAway": "@",
+        "opponent": "Hampton",
+        "result": "W",
+        "score": "98-20"
+      },
+      {
+        "sport": "Boys Basketball",
+        "date": "Fri, Dec 11",
+        "homeAway": "@",
+        "opponent": "Hampton",
+        "result": "W",
+        "score": "60-45"
+      },
+      {
+        "sport": "Boys Basketball",
+        "date": "Tue, Dec 8",
+        "homeAway": "vs",
+        "opponent": "Woodland",
+        "result": "W",
+        "score": "61-50"
+      },
+      {
+        "sport": "Football",
+        "date": "Dec 4",
+        "homeAway": "vs",
+        "opponent": "Douglass",
+        "note": "4A State Semifinal",
+        "result": "W",
+        "score": "42-12"
+      }
+    ],
+    "upcoming": [
+      {
+        "sport": "Football · 4A State Championship",
+        "date": "Tue, Dec 15",
+        "time": "5:00 PM",
+        "homeAway": "vs",
+        "opponent": "Troup",
+        "note": "Mercedes-Benz Stadium, Atlanta",
+        "hideAfter": "2026-12-15"
+      },
+      {
+        "sport": "Girls Basketball",
+        "date": "Mon, Dec 21",
+        "time": "7:30 PM",
+        "homeAway": "vs",
+        "opponent": "Lincoln",
+        "hideAfter": "2026-12-21"
+      },
+      {
+        "sport": "Boys Basketball",
+        "date": "Wed, Dec 30",
+        "time": "7:05 PM",
+        "homeAway": "vs",
+        "opponent": "Walker",
+        "note": "Home",
+        "hideAfter": "2026-12-30"
+      }
+    ]
+  },
   "importantDates": [
     {
       "date": "Mon, Dec 14",

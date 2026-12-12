@@ -306,6 +306,51 @@
     .tag-event { --tag-color: #ffffff; }
     .tag-break { --tag-color: #34d399; }
 
+
+    /* Athletics */
+    .sports-records { display: flex; gap: 1vw; flex-wrap: wrap; margin: -2vh 0 3vh; }
+    .record-chip {
+      padding: 0.7vh 1.2vw;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      font-size: clamp(0.9rem, 1.2vw, 1.3rem);
+      font-weight: 700;
+    }
+    .record-chip b { color: var(--accent); margin-left: 0.5em; }
+    .sports-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 3vw; width: 100%; }
+    .sports-col-title {
+      font-size: clamp(1rem, 1.4vw, 1.5rem);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 1.5vh;
+    }
+    .game {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 1.5vw;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 6px solid var(--game-color, var(--accent-2));
+      border-radius: 14px;
+      padding: 1.6vh 1.6vw;
+      margin-bottom: 1.4vh;
+    }
+    .game.win  { --game-color: #34d399; }
+    .game.loss { --game-color: #ff3b4f; }
+    .game.next { --game-color: #ffffff; }
+    .game-sport { font-size: clamp(0.8rem, 1.05vw, 1.15rem); color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
+    .game-opp { font-size: clamp(1.2rem, 1.8vw, 2rem); font-weight: 800; line-height: 1.2; }
+    .game-meta { font-size: clamp(0.9rem, 1.2vw, 1.3rem); color: var(--muted); }
+    .game-score { text-align: right; font-variant-numeric: tabular-nums; }
+    .game-score .wl { font-size: clamp(1rem, 1.4vw, 1.5rem); font-weight: 800; color: var(--game-color); }
+    .game-score .pts { font-size: clamp(1.6rem, 2.6vw, 2.9rem); font-weight: 800; line-height: 1; }
+    .game-when { text-align: right; font-size: clamp(1rem, 1.5vw, 1.6rem); font-weight: 800; }
+    .game-when small { display: block; font-size: 0.75em; color: var(--muted); font-weight: 600; }
+
     /* Footer & progress bar */
     footer { padding: 0 4vw 2vh; position: relative; }
 
@@ -389,6 +434,7 @@
     <section class="slide" id="slide-album"></section>
     <section class="slide" id="slide-movie"></section>
     <section class="slide" id="slide-book"></section>
+    <section class="slide" id="slide-sports"></section>
     <section class="slide" id="slide-dates"></section>
   </main>
 
@@ -587,6 +633,9 @@
 
     async function renderDashboard(data) {
       const s = data.settings || {};
+      // Items with "hideAfter": "YYYY-MM-DD" drop off automatically the day after.
+      const today = new Date();
+      const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
       document.getElementById('roomTitle').textContent = s.roomTitle || 'Classroom Dashboard';
       const newDuration = (Number(s.slideDurationSeconds) || 15) * 1000;
       const durationChanged = newDuration !== slideDurationMs;
@@ -665,10 +714,43 @@
         document.getElementById('slide-book').innerHTML = '';
       }
 
-      // 5. Important Dates
-      // Items with "hideAfter": "YYYY-MM-DD" drop off automatically the day after.
-      const today = new Date();
-      const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+      // 5. Patriots Athletics
+      const sp = data.athletics || {};
+      const results = (sp.results || []).slice(0, 4);
+      const upcoming = (sp.upcoming || []).filter(g => !g.hideAfter || g.hideAfter >= todayStr).slice(0, 4);
+      document.getElementById('slide-sports').innerHTML = (results.length || upcoming.length) ? `
+        <div class="slide-kicker">${esc(sp.kicker || 'Patriots Athletics')}</div>
+        <div class="slide-heading">Scores &amp; Schedule</div>
+        ${(sp.records || []).length ? `<div class="sports-records">${sp.records.map(r =>
+          `<div class="record-chip">${esc(r.sport)}<b>${esc(r.record)}</b></div>`).join('')}</div>` : ''}
+        <div class="sports-grid">
+          <div>
+            <div class="sports-col-title">Recent Results</div>
+            ${results.map(g => `
+              <div class="game ${/^w/i.test(g.result) ? 'win' : /^l/i.test(g.result) ? 'loss' : ''}">
+                <div>
+                  <div class="game-sport">${esc(g.sport)}</div>
+                  <div class="game-opp">${esc(g.homeAway || 'vs')} ${esc(g.opponent)}</div>
+                  <div class="game-meta">${esc([g.date, g.note].filter(Boolean).join(' · '))}</div>
+                </div>
+                <div class="game-score"><div class="wl">${esc(g.result || '')}</div><div class="pts">${esc(g.score || '')}</div></div>
+              </div>`).join('')}
+          </div>
+          <div>
+            <div class="sports-col-title">Up Next</div>
+            ${upcoming.map(g => `
+              <div class="game next">
+                <div>
+                  <div class="game-sport">${esc(g.sport)}</div>
+                  <div class="game-opp">${esc(g.homeAway || 'vs')} ${esc(g.opponent)}</div>
+                  <div class="game-meta">${esc(g.note || '')}</div>
+                </div>
+                <div class="game-when">${esc(g.date)}<small>${esc(g.time || '')}</small></div>
+              </div>`).join('')}
+          </div>
+        </div>` : '';
+
+      // 6. Important Dates
       const dates = (data.importantDates || []).filter(item => !item.hideAfter || item.hideAfter >= todayStr);
       document.getElementById('slide-dates').innerHTML = dates.length ? `
         <div class="slide-kicker">Looking Ahead</div>
