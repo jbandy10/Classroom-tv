@@ -1,0 +1,10 @@
+{
+  "topN": 5,
+  "periods": [
+    { "label": "1st Period", "sections": ["23.0520001-1", "23.0520031-1"] },
+    { "label": "2nd Period", "sections": ["23.0520001-2", "23.0520031-2"] },
+    { "label": "5th Period", "sections": ["23.0520001-5"] },
+    { "label": "6th Period", "sections": ["23.0520001-6"] }
+  ],
+  "notes": "Each period lists the course-section codes (the start of the Course column) that belong to it. Every row in the export is used, whichever teacher is listed, as long as its section appears here. Sections not listed are left off and reported when the script runs."
+}

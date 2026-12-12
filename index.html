@@ -506,8 +506,8 @@
               <div class="lb-period">${esc(group.period)}</div>
               <div>${group.students.slice(0, 5).map((st, i) => `
                 <div class="lb-row">
-                  <div class="lb-left"><span class="lb-rank">#${i + 1}</span><span>${esc(st.name)}</span></div>
-                  <span class="lb-score">${esc(st.score)}</span>
+                  <div class="lb-left"><span class="lb-rank">#${esc(st.rank || i + 1)}</span><span>${esc(st.name)}</span></div>
+                  ${st.score ? `<span class="lb-score">${esc(st.score)}</span>` : ''}
                 </div>`).join('')}</div>
             </div>`).join('')}
         </div>` : '';

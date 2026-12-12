@@ -45,3 +45,11 @@ Paste your gradebook export and agenda under this prompt:
 > - Album of the week: [Album] by [Artist]. One-sentence hook for high schoolers, leave `coverUrl` blank.
 > - Movie of the week: [Movie] ([Year]). Include the director, one-sentence hook, leave `posterUrl` blank.
 > - Output valid JSON only, matching my existing schema.
+
+## Updating the leaderboards from Infinite Campus
+
+1. Export the grades report as CSV (don't commit it: it has full names and student numbers; `.gitignore` blocks `*.csv`).
+2. Run `python3 tools/update_leaderboard.py "Grades Report.csv"`.
+3. Commit the updated `data.json`.
+
+`tools/leaderboard-config.json` says which course sections belong to each period. The TV shows the top 5 per period by rank only (no grades), with first and last initials. Ties are broken alphabetically by last name. If two students in the same list share initials, extra letters of the last name are added to tell them apart.
