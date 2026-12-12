@@ -3,7 +3,7 @@
 Two files run the whole thing:
 
 - `index.html`: the slideshow. You shouldn't need to touch it.
-- `data.json`: everything that changes week to week (leaderboards, album, movie, dates, room name, seconds per slide).
+- `data.json`: everything that changes (leaderboards, album, movie, "What Is Mr. Fuller Reading?" (`currentRead`), dates, room name, seconds per slide).
 
 The TV checks `data.json` every 10 minutes, so an edit shows up on its own within about 10 minutes of GitHub Pages rebuilding. If `data.json` ever has a typo, the TV keeps showing the last good version instead of going blank.
 

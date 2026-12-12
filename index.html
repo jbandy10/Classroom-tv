@@ -211,6 +211,7 @@
 
     .album-art { width: clamp(260px, 50vh, 560px); height: clamp(260px, 50vh, 560px); }
     .movie-art { height: clamp(320px, 56vh, 620px); aspect-ratio: 2 / 3; max-width: 34vw; }
+    .book-art { height: clamp(320px, 56vh, 620px); aspect-ratio: 2 / 3; max-width: 34vw; object-fit: contain; }
 
     /* Shown when no artwork could be found */
     .art-placeholder {
@@ -387,6 +388,7 @@
     <section class="slide active" id="slide-leaderboards"></section>
     <section class="slide" id="slide-album"></section>
     <section class="slide" id="slide-movie"></section>
+    <section class="slide" id="slide-book"></section>
     <section class="slide" id="slide-dates"></section>
   </main>
 
@@ -525,6 +527,24 @@
       });
     }
 
+    // Book cover: Open Library (free, no key), then Apple Books, then Wikipedia.
+    function findBookCover(book) {
+      return cached(`book:${book.title}|${book.author}`, async () => {
+        try {
+          const qs = new URLSearchParams({ title: book.title, author: book.author || '', limit: 5, fields: 'title,author_name,cover_i' });
+          const res = await fetch(`https://openlibrary.org/search.json?${qs}`);
+          if (res.ok) {
+            const json = await res.json();
+            const hit = (json.docs || []).find(d => d.cover_i);
+            if (hit) return `https://covers.openlibrary.org/b/id/${hit.cover_i}-L.jpg`;
+          }
+        } catch (e) { /* try the next source */ }
+        const results = await itunesSearch({ term: `${book.title} ${book.author || ''}`, media: 'ebook', entity: 'ebook', limit: 5 });
+        const best = results.find(r => norm(r.trackName).includes(norm(book.title)));
+        return hiRes(best && best.artworkUrl100) || wikipediaImage([`${book.title} (book)`, book.title], /book|biography|novel|memoir/i);
+      });
+    }
+
     function artHtml(url, cls, alt, fallbackText) {
       return url
         ? `<img class="media-art ${cls}" src="${esc(url)}" alt="${esc(alt)}"
@@ -594,7 +614,25 @@
         document.getElementById('slide-movie').innerHTML = '';
       }
 
-      // 4. Important Dates
+      // 4. What Is Mr. Fuller Reading?
+      const book = data.currentRead || {};
+      if (book.title) {
+        const art = book.coverUrl || await findBookCover(book);
+        document.getElementById('slide-book').innerHTML = `
+          <div class="media-layout">
+            <div class="media-art-wrap">${artHtml(art, 'book-art', 'Book cover', book.title)}</div>
+            <div class="media-info">
+              <div class="slide-kicker">${esc(book.heading || 'What Is Mr. Fuller Reading?')}</div>
+              <div class="media-title">${esc(book.title)}</div>
+              <div class="media-meta">${book.author ? `by ${esc(book.author)}` : ''}${book.year ? ` • ${esc(book.year)}` : ''}</div>
+              <div class="media-blurb">${esc(book.blurb)}</div>
+            </div>
+          </div>`;
+      } else {
+        document.getElementById('slide-book').innerHTML = '';
+      }
+
+      // 5. Important Dates
       // Items with "hideAfter": "YYYY-MM-DD" drop off automatically the day after.
       const today = new Date();
       const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
