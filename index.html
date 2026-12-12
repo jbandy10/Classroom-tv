@@ -499,9 +499,14 @@
         const results = await itunesSearch({
           term: `${album.title} ${album.artist}`, media: 'music', entity: 'album', limit: 10
         });
+        // Artist names vary ("Bill Evans" vs "Bill Evans Trio"), so accept either containing the other.
+        const sameArtist = r => {
+          const a = norm(r.artistName), b = norm(album.artist);
+          return a && b && (a.includes(b) || b.includes(a));
+        };
         const best =
-          results.find(r => norm(r.collectionName) === norm(album.title) && norm(r.artistName) === norm(album.artist)) ||
-          results.find(r => norm(r.collectionName).startsWith(norm(album.title)) && norm(r.artistName) === norm(album.artist));
+          results.find(r => norm(r.collectionName) === norm(album.title) && sameArtist(r)) ||
+          results.find(r => norm(r.collectionName).startsWith(norm(album.title)) && sameArtist(r));
         return hiRes(best && best.artworkUrl100) || wikipediaImage(
           [`${album.title} (${album.artist} album)`, `${album.title} (album)`, album.title], /album|record|EP/i);
       });
