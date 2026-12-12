@@ -595,7 +595,7 @@
       // 1. Leaderboards
       const groups = (data.leaderboards || []).filter(g => (g.students || []).length);
       document.getElementById('slide-leaderboards').innerHTML = groups.length ? `
-        <div class="slide-kicker">Academic Excellence</div>
+        <div class="slide-kicker">${esc(s.leaderboardKicker || 'Academic Excellence')}</div>
         <div class="slide-heading">Top 5 Leaderboard</div>
         <div class="lb-grid">
           ${groups.map(group => `

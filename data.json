@@ -1,7 +1,8 @@
 {
   "settings": {
     "roomTitle": "Room 117 · British Literature · Mr. Fuller",
-    "slideDurationSeconds": 15
+    "slideDurationSeconds": 15,
+    "leaderboardKicker": "Ranked averages - have you got that dog in you?"
   },
   "leaderboards": [
     {
