@@ -425,8 +425,21 @@
     updateClock();
     setInterval(updateClock, 1000);
 
-    // iTunes Search API via JSONP (no key, no CORS). Returns the list of results.
-    function itunesSearch(params) {
+    // iTunes Search API. Tries a normal request first, then JSONP (some networks and
+    // browsers block one or the other). Returns the list of results, or [] on failure.
+    async function itunesSearch(params) {
+      const qs = new URLSearchParams({ ...params, country: 'US' });
+      try {
+        const res = await fetch(`https://itunes.apple.com/search?${qs}`);
+        if (res.ok) {
+          const json = await res.json();
+          if (json && json.results) return json.results;
+        }
+      } catch (e) { /* fall through to JSONP */ }
+      return itunesJsonp(qs);
+    }
+
+    function itunesJsonp(qs) {
       return new Promise((resolve) => {
         const cbName = 'itunesCb_' + Math.random().toString(36).slice(2, 9);
         const script = document.createElement('script');
@@ -440,9 +453,7 @@
 
         window[cbName] = (res) => { cleanup(); resolve((res && res.results) || []); };
         script.onerror = () => { cleanup(); resolve([]); };
-
-        const qs = new URLSearchParams({ ...params, country: 'US', callback: cbName });
-        script.src = `https://itunes.apple.com/search?${qs}`;
+        script.src = `https://itunes.apple.com/search?${qs}&callback=${cbName}`;
         document.body.appendChild(script);
       });
     }
@@ -451,34 +462,57 @@
       return url ? url.replace(/\/\d+x\d+bb/, '/1000x1000bb') : null;
     }
 
-    // Album cover: prefer an exact title + artist match among the results.
-    async function findAlbumArt(album) {
-      const key = `album:${album.title}|${album.artist}`;
-      if (key in artCache) return artCache[key];
-      const results = await itunesSearch({
-        term: `${album.title} ${album.artist}`, media: 'music', entity: 'album', limit: 10
-      });
-      const best =
-        results.find(r => norm(r.collectionName) === norm(album.title) && norm(r.artistName) === norm(album.artist)) ||
-        results.find(r => norm(r.collectionName).startsWith(norm(album.title))) ||
-        results[0];
-      return (artCache[key] = hiRes(best && best.artworkUrl100));
+    // Backup source: the lead image of the Wikipedia article (the poster or cover).
+    // Tries each page title in order; `mustMatch` checks the article is the right kind.
+    async function wikipediaImage(titles, mustMatch) {
+      for (const t of titles) {
+        try {
+          const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(t.replace(/ /g, '_'))}`);
+          if (!res.ok) continue;
+          const page = await res.json();
+          if (page.type === 'disambiguation') continue;
+          if (mustMatch && !mustMatch.test(`${page.description || ''} ${page.extract || ''}`)) continue;
+          const img = (page.originalimage && page.originalimage.source) || (page.thumbnail && page.thumbnail.source);
+          if (img) return img;
+        } catch (e) { /* try the next title */ }
+      }
+      return null;
     }
 
-    // Movie poster: search by title, then pick the result from the right year.
-    async function findMoviePoster(movie) {
-      const key = `movie:${movie.title}|${movie.year}`;
-      if (key in artCache) return artCache[key];
-      const results = await itunesSearch({
-        term: movie.title, media: 'movie', entity: 'movie', limit: 15
+    // Only successful lookups are cached, so a failed one is retried on the next refresh.
+    async function cached(key, finder) {
+      if (artCache[key]) return artCache[key];
+      const url = await finder();
+      if (url) artCache[key] = url;
+      else console.warn('No artwork found for', key);
+      return url;
+    }
+
+    // Album cover: iTunes (exact title + artist match), then Wikipedia.
+    function findAlbumArt(album) {
+      return cached(`album:${album.title}|${album.artist}`, async () => {
+        const results = await itunesSearch({
+          term: `${album.title} ${album.artist}`, media: 'music', entity: 'album', limit: 10
+        });
+        const best =
+          results.find(r => norm(r.collectionName) === norm(album.title) && norm(r.artistName) === norm(album.artist)) ||
+          results.find(r => norm(r.collectionName).startsWith(norm(album.title)) && norm(r.artistName) === norm(album.artist));
+        return hiRes(best && best.artworkUrl100) || wikipediaImage(
+          [`${album.title} (${album.artist} album)`, `${album.title} (album)`, album.title], /album|record|EP/i);
       });
-      const yearOf = r => (r.releaseDate || '').slice(0, 4);
-      const best =
-        results.find(r => norm(r.trackName) === norm(movie.title) && (!movie.year || yearOf(r) === String(movie.year))) ||
-        results.find(r => movie.year && yearOf(r) === String(movie.year)) ||
-        results.find(r => norm(r.trackName) === norm(movie.title)) ||
-        results[0];
-      return (artCache[key] = hiRes(best && best.artworkUrl100));
+    }
+
+    // Movie poster: iTunes (same title, right year), then Wikipedia.
+    function findMoviePoster(movie) {
+      return cached(`movie:${movie.title}|${movie.year}`, async () => {
+        const results = await itunesSearch({ term: movie.title, media: 'movie', entity: 'movie', limit: 25 });
+        const yearOf = r => (r.releaseDate || '').slice(0, 4);
+        const best =
+          results.find(r => norm(r.trackName) === norm(movie.title) && (!movie.year || yearOf(r) === String(movie.year))) ||
+          results.find(r => norm(r.trackName).startsWith(norm(movie.title)) && movie.year && yearOf(r) === String(movie.year));
+        return hiRes(best && best.artworkUrl100) || wikipediaImage(
+          [movie.year && `${movie.title} (${movie.year} film)`, `${movie.title} (film)`, movie.title].filter(Boolean), /film|movie/i);
+      });
     }
 
     function artHtml(url, cls, alt, fallbackText) {
