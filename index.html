@@ -527,20 +527,53 @@
       });
     }
 
-    // Book cover: Open Library (free, no key), then Apple Books, then Wikipedia.
+    // Resolves true only if the image actually loads (and isn't a 1x1 placeholder).
+    function imageLoads(url) {
+      return new Promise((resolve) => {
+        if (!url) return resolve(false);
+        const img = new Image();
+        const t = setTimeout(() => resolve(false), 8000);
+        img.onload = () => { clearTimeout(t); resolve(img.naturalWidth > 10); };
+        img.onerror = () => { clearTimeout(t); resolve(false); };
+        img.src = url;
+      });
+    }
+
+    async function firstLoadable(urls) {
+      for (const u of urls) if (u && await imageLoads(u)) return u;
+      return null;
+    }
+
+    // Book cover. Most reliable: the ISBN(s) in data.json, looked up on Open Library
+    // and Google Books. Then a search by title/author on Open Library, Apple Books, Wikipedia.
     function findBookCover(book) {
       return cached(`book:${book.title}|${book.author}`, async () => {
+        const isbns = [].concat(book.isbn || []).map(String);
+        for (const isbn of isbns) {
+          const ol = await firstLoadable([`https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`]);
+          if (ol) return ol;
+          try {
+            const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`);
+            const json = res.ok ? await res.json() : {};
+            const links = json.items && json.items[0] && json.items[0].volumeInfo.imageLinks;
+            const g = links && (links.thumbnail || links.smallThumbnail);
+            const gUrl = g && g.replace('http://', 'https://').replace('&edge=curl', '').replace('zoom=1', 'zoom=0');
+            const found = await firstLoadable([gUrl, g && g.replace('http://', 'https://')]);
+            if (found) return found;
+          } catch (e) { /* next */ }
+        }
         try {
           const qs = new URLSearchParams({ title: book.title, author: book.author || '', limit: 5, fields: 'title,author_name,cover_i' });
           const res = await fetch(`https://openlibrary.org/search.json?${qs}`);
           if (res.ok) {
             const json = await res.json();
             const hit = (json.docs || []).find(d => d.cover_i);
-            if (hit) return `https://covers.openlibrary.org/b/id/${hit.cover_i}-L.jpg`;
+            const url = hit && `https://covers.openlibrary.org/b/id/${hit.cover_i}-L.jpg`;
+            if (await imageLoads(url)) return url;
           }
-        } catch (e) { /* try the next source */ }
+        } catch (e) { /* next */ }
         const results = await itunesSearch({ term: `${book.title} ${book.author || ''}`, media: 'ebook', entity: 'ebook', limit: 5 });
-        const best = results.find(r => norm(r.trackName).includes(norm(book.title)));
+        const best = results.find(r => norm(r.trackName).includes(norm(book.title.split(':')[0])));
         return hiRes(best && best.artworkUrl100) || wikipediaImage([`${book.title} (book)`, book.title], /book|biography|novel|memoir/i);
       });
     }
