@@ -2,7 +2,7 @@
   "topN": 5,
   "periods": [
     { "label": "1st Period", "sections": ["23.0520001-1", "23.0520031-1"] },
-    { "label": "2nd Period", "sections": ["23.0520001-2", "23.0520031-2"] },
+    { "label": "3rd Period", "sections": ["23.0520001-2", "23.0520031-2"] },
     { "label": "5th Period", "sections": ["23.0520001-5"] },
     { "label": "6th Period", "sections": ["23.0520001-6"] }
   ],
