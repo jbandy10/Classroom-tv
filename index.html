@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Classroom Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: rgba(255, 255, 255, 0.05);
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --gold: #fbbf24;
+      --silver: #cbd5e1;
+      --bronze: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top right, #1e293b 0%, var(--bg) 55%);
+      color: var(--text);
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      cursor: none; /* hide the mouse pointer on the TV */
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 2.2vh 4vw;
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 15, 25, 0.6);
+    }
+
+    .room-title {
+      font-size: clamp(1.2rem, 2.2vw, 2.4rem);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .clock-box { text-align: right; }
+
+    .clock-time {
+      font-size: clamp(1.4rem, 2.5vw, 2.8rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .clock-date {
+      font-size: clamp(0.85rem, 1.2vw, 1.3rem);
+      color: var(--muted);
+    }
+
+    main {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 4vh 5vw;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+      pointer-events: none;
+    }
+
+    .slide.active {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .slide-kicker {
+      font-size: clamp(0.9rem, 1.3vw, 1.4rem);
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 1vh;
+    }
+
+    .slide-heading {
+      font-size: clamp(2rem, 3.8vw, 4.2rem);
+      font-weight: 800;
+      margin-bottom: 3.5vh;
+      line-height: 1.1;
+    }
+
+    /* Leaderboards */
+    .lb-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 2.5vw;
+      width: 100%;
+    }
+
+    .lb-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2.8vh 2.2vw;
+    }
+
+    .lb-period {
+      font-size: clamp(1.2rem, 1.8vw, 2rem);
+      font-weight: 700;
+      margin-bottom: 2vh;
+      padding-bottom: 1.2vh;
+      border-bottom: 1px solid var(--border);
+      color: var(--accent-2);
+    }
+
+    .lb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.2vh 0;
+      font-size: clamp(1.1rem, 1.6vw, 1.8rem);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .lb-row:last-child { border-bottom: none; }
+
+    .lb-left { display: flex; align-items: center; gap: 1vw; }
+
+    .lb-rank { width: 2.2ch; font-weight: 800; color: var(--muted); }
+    .lb-row:nth-child(1) .lb-rank { color: var(--gold); }
+    .lb-row:nth-child(2) .lb-rank { color: var(--silver); }
+    .lb-row:nth-child(3) .lb-rank { color: var(--bronze); }
+
+    .lb-score {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+    }
+
+    /* Album & Movie */
+    .media-layout {
+      display: flex;
+      align-items: center;
+      gap: 5vw;
+      max-width: 1400px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .media-art-wrap { flex: 0 0 auto; display: flex; justify-content: center; }
+
+    .media-art {
+      border-radius: 18px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+      border: 1px solid var(--border);
+      object-fit: cover;
+      background: #1e293b;
+    }
+
+    .album-art { width: clamp(260px, 50vh, 560px); height: clamp(260px, 50vh, 560px); }
+    .movie-art { height: clamp(320px, 56vh, 620px); aspect-ratio: 2 / 3; max-width: 34vw; }
+
+    /* Shown when no artwork could be found */
+    .art-placeholder {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2vw;
+      font-size: clamp(1.4rem, 2.6vw, 3rem);
+      font-weight: 800;
+      line-height: 1.1;
+      color: rgba(255, 255, 255, 0.85);
+      background: linear-gradient(135deg, #1e293b, #312e81);
+    }
+
+    .media-info { flex: 1; }
+
+    .media-title {
+      font-size: clamp(2.2rem, 4.2vw, 4.6rem);
+      font-weight: 800;
+      line-height: 1.08;
+      margin-bottom: 1.5vh;
+    }
+
+    .media-meta {
+      font-size: clamp(1.2rem, 2vw, 2.2rem);
+      color: var(--accent-2);
+      font-weight: 600;
+      margin-bottom: 3vh;
+    }
+
+    .media-blurb {
+      font-size: clamp(1.1rem, 1.7vw, 1.9rem);
+      line-height: 1.5;
+      color: #cbd5e1;
+      max-width: 38ch;
+    }
+
+    /* Important Dates */
+    .dates-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2.2vh;
+      width: 100%;
+    }
+
+    .date-card {
+      display: grid;
+      grid-template-columns: 16vw 1fr auto;
+      align-items: center;
+      gap: 2.5vw;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 6px solid var(--tag-color, var(--accent));
+      border-radius: 16px;
+      padding: 2.6vh 2.5vw;
+    }
+
+    .date-when {
+      font-size: clamp(1.2rem, 1.9vw, 2.1rem);
+      font-weight: 800;
+      color: var(--tag-color, var(--accent));
+    }
+
+    .date-title {
+      font-size: clamp(1.3rem, 2vw, 2.2rem);
+      font-weight: 700;
+      margin-bottom: 0.5vh;
+    }
+
+    .date-details { font-size: clamp(1rem, 1.4vw, 1.5rem); color: var(--muted); }
+
+    .date-tag {
+      padding: 0.8vh 1.4vw;
+      border-radius: 999px;
+      font-size: clamp(0.85rem, 1.1vw, 1.2rem);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tag-color, var(--accent));
+      border: 1px solid var(--tag-color, var(--accent));
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .tag-quiz  { --tag-color: #fbbf24; }
+    .tag-exam  { --tag-color: #f87171; }
+    .tag-due   { --tag-color: #38bdf8; }
+    .tag-event { --tag-color: #34d399; }
+
+    /* Footer & progress bar */
+    footer { padding: 0 4vw 2vh; }
+
+    .dots { display: flex; justify-content: center; gap: 12px; margin-bottom: 1.4vh; }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      transition: all 0.3s ease;
+    }
+
+    .dot.active { background: var(--accent); width: 30px; border-radius: 999px; }
+
+    .progress-track {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    }
+
+    .paused-badge {
+      position: fixed;
+      top: 12vh;
+      right: 4vw;
+      padding: 0.6vh 1.2vw;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.15);
+      color: var(--gold);
+      font-weight: 700;
+      display: none;
+    }
+    body.paused .paused-badge { display: block; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="room-title" id="roomTitle">Classroom Dashboard</div>
+    <div class="clock-box">
+      <div class="clock-time" id="clockTime">--:--</div>
+      <div class="clock-date" id="clockDate">Loading...</div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <section class="slide active" id="slide-leaderboards"></section>
+    <section class="slide" id="slide-album"></section>
+    <section class="slide" id="slide-movie"></section>
+    <section class="slide" id="slide-dates"></section>
+  </main>
+
+  <footer>
+    <div class="dots" id="dots"></div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  </footer>
+
+  <div class="paused-badge">Paused</div>
+
+  <script>
+    const allSlides = Array.from(document.querySelectorAll('.slide'));
+    let slides = allSlides.slice();      // only slides that have content
+    let currentSlide = 0;
+    let slideDurationMs = 15000;
+    let slideTimer = null;
+    let isPaused = false;
+    let lastDataText = '';
+    const artCache = {};
+
+    function esc(str = '') {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function norm(str = '') {
+      return String(str).toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    // Live clock
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clockTime').textContent =
+        now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      document.getElementById('clockDate').textContent =
+        now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // iTunes Search API via JSONP (no key, no CORS). Returns the list of results.
+    function itunesSearch(params) {
+      return new Promise((resolve) => {
+        const cbName = 'itunesCb_' + Math.random().toString(36).slice(2, 9);
+        const script = document.createElement('script');
+        const timeout = setTimeout(() => { cleanup(); resolve([]); }, 8000);
+
+        function cleanup() {
+          clearTimeout(timeout);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[cbName] = (res) => { cleanup(); resolve((res && res.results) || []); };
+        script.onerror = () => { cleanup(); resolve([]); };
+
+        const qs = new URLSearchParams({ ...params, country: 'US', callback: cbName });
+        script.src = `https://itunes.apple.com/search?${qs}`;
+        document.body.appendChild(script);
+      });
+    }
+
+    function hiRes(url) {
+      return url ? url.replace(/\/\d+x\d+bb/, '/1000x1000bb') : null;
+    }
+
+    // Album cover: prefer an exact title + artist match among the results.
+    async function findAlbumArt(album) {
+      const key = `album:${album.title}|${album.artist}`;
+      if (key in artCache) return artCache[key];
+      const results = await itunesSearch({
+        term: `${album.title} ${album.artist}`, media: 'music', entity: 'album', limit: 10
+      });
+      const best =
+        results.find(r => norm(r.collectionName) === norm(album.title) && norm(r.artistName) === norm(album.artist)) ||
+        results.find(r => norm(r.collectionName).startsWith(norm(album.title))) ||
+        results[0];
+      return (artCache[key] = hiRes(best && best.artworkUrl100));
+    }
+
+    // Movie poster: search by title, then pick the result from the right year.
+    async function findMoviePoster(movie) {
+      const key = `movie:${movie.title}|${movie.year}`;
+      if (key in artCache) return artCache[key];
+      const results = await itunesSearch({
+        term: movie.title, media: 'movie', entity: 'movie', limit: 15
+      });
+      const yearOf = r => (r.releaseDate || '').slice(0, 4);
+      const best =
+        results.find(r => norm(r.trackName) === norm(movie.title) && (!movie.year || yearOf(r) === String(movie.year))) ||
+        results.find(r => movie.year && yearOf(r) === String(movie.year)) ||
+        results.find(r => norm(r.trackName) === norm(movie.title)) ||
+        results[0];
+      return (artCache[key] = hiRes(best && best.artworkUrl100));
+    }
+
+    function artHtml(url, cls, alt, fallbackText) {
+      return url
+        ? `<img class="media-art ${cls}" src="${esc(url)}" alt="${esc(alt)}"
+             onerror="this.outerHTML='<div class=&quot;media-art ${cls} art-placeholder&quot;>${esc(esc(fallbackText))}</div>'" />`
+        : `<div class="media-art ${cls} art-placeholder">${esc(fallbackText)}</div>`;
+    }
+
+    async function renderDashboard(data) {
+      const s = data.settings || {};
+      document.getElementById('roomTitle').textContent = s.roomTitle || 'Classroom Dashboard';
+      const newDuration = (Number(s.slideDurationSeconds) || 15) * 1000;
+      const durationChanged = newDuration !== slideDurationMs;
+      slideDurationMs = newDuration;
+
+      // 1. Leaderboards
+      const groups = (data.leaderboards || []).filter(g => (g.students || []).length);
+      document.getElementById('slide-leaderboards').innerHTML = groups.length ? `
+        <div class="slide-kicker">Academic Excellence</div>
+        <div class="slide-heading">Top 5 Leaderboard</div>
+        <div class="lb-grid">
+          ${groups.map(group => `
+            <div class="lb-card">
+              <div class="lb-period">${esc(group.period)}</div>
+              <div>${group.students.slice(0, 5).map((st, i) => `
+                <div class="lb-row">
+                  <div class="lb-left"><span class="lb-rank">#${i + 1}</span><span>${esc(st.name)}</span></div>
+                  <span class="lb-score">${esc(st.score)}</span>
+                </div>`).join('')}</div>
+            </div>`).join('')}
+        </div>` : '';
+
+      // 2. Album of the Week
+      const album = data.albumOfTheWeek || {};
+      if (album.title) {
+        const art = album.coverUrl || await findAlbumArt(album);
+        document.getElementById('slide-album').innerHTML = `
+          <div class="media-layout">
+            <div class="media-art-wrap">${artHtml(art, 'album-art', 'Album cover', album.title)}</div>
+            <div class="media-info">
+              <div class="slide-kicker">Album of the Week</div>
+              <div class="media-title">${esc(album.title)}</div>
+              <div class="media-meta">${esc(album.artist)}${album.year ? ` • ${esc(album.year)}` : ''}</div>
+              <div class="media-blurb">${esc(album.blurb)}</div>
+            </div>
+          </div>`;
+      } else {
+        document.getElementById('slide-album').innerHTML = '';
+      }
+
+      // 3. Movie of the Week
+      const movie = data.movieOfTheWeek || {};
+      if (movie.title) {
+        const art = movie.posterUrl || await findMoviePoster(movie);
+        const meta = [movie.director && `Directed by ${esc(movie.director)}`, movie.year && esc(movie.year)]
+          .filter(Boolean).join(' • ');
+        document.getElementById('slide-movie').innerHTML = `
+          <div class="media-layout">
+            <div class="media-art-wrap">${artHtml(art, 'movie-art', 'Movie poster', movie.title)}</div>
+            <div class="media-info">
+              <div class="slide-kicker">Movie of the Week</div>
+              <div class="media-title">${esc(movie.title)}</div>
+              <div class="media-meta">${meta}</div>
+              <div class="media-blurb">${esc(movie.blurb)}</div>
+            </div>
+          </div>`;
+      } else {
+        document.getElementById('slide-movie').innerHTML = '';
+      }
+
+      // 4. Important Dates
+      const dates = data.importantDates || [];
+      document.getElementById('slide-dates').innerHTML = dates.length ? `
+        <div class="slide-kicker">Looking Ahead</div>
+        <div class="slide-heading">Important Dates</div>
+        <div class="dates-list">
+          ${dates.map(item => `
+            <div class="date-card tag-${norm(item.tag)}">
+              <div class="date-when">${esc(item.date)}</div>
+              <div>
+                <div class="date-title">${esc(item.title)}</div>
+                <div class="date-details">${esc(item.details)}</div>
+              </div>
+              ${item.tag ? `<div class="date-tag">${esc(item.tag)}</div>` : '<div></div>'}
+            </div>`).join('')}
+        </div>` : '';
+
+      // Skip any slide that ended up empty
+      const visibleBefore = slides[currentSlide];
+      slides = allSlides.filter(el => el.innerHTML.trim());
+      if (!slides.length) slides = [allSlides[0]];
+      allSlides.forEach(el => { if (!slides.includes(el)) el.classList.remove('active'); });
+      const idx = slides.indexOf(visibleBefore);
+      currentSlide = idx >= 0 ? idx : 0;
+
+      return durationChanged;
+    }
+
+    // Rotation & progress bar
+    function buildDots() {
+      document.getElementById('dots').innerHTML = slides.map((_, i) =>
+        `<div class="dot ${i === currentSlide ? 'active' : ''}"></div>`).join('');
+    }
+
+    function showSlide(index) {
+      currentSlide = index;
+      allSlides.forEach(el => el.classList.toggle('active', el === slides[index]));
+      buildDots();
+
+      const fill = document.getElementById('progressFill');
+      fill.style.transition = 'none';
+      fill.style.width = '0%';
+      void fill.offsetWidth;
+      if (!isPaused) {
+        fill.style.transition = `width ${slideDurationMs}ms linear`;
+        fill.style.width = '100%';
+      }
+    }
+
+    function startRotation() {
+      clearInterval(slideTimer);
+      showSlide(currentSlide);
+      slideTimer = setInterval(() => {
+        if (!isPaused) showSlide((currentSlide + 1) % slides.length);
+      }, slideDurationMs);
+    }
+
+    // Keyboard controls for testing on a laptop
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') {
+        currentSlide = (currentSlide + 1) % slides.length;
+        startRotation();
+      } else if (e.key === 'ArrowLeft') {
+        currentSlide = (currentSlide - 1 + slides.length) % slides.length;
+        startRotation();
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        isPaused = !isPaused;
+        document.body.classList.toggle('paused', isPaused);
+        showSlide(currentSlide);
+      }
+    });
+
+    let started = false;
+    async function loadData() {
+      try {
+        const res = await fetch(`data.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`data.json returned ${res.status}`);
+        const text = await res.text();
+        if (started && text === lastDataText) return;      // nothing changed
+        const data = JSON.parse(text);
+        lastDataText = text;
+        const durationChanged = await renderDashboard(data);
+        if (!started || durationChanged) { started = true; startRotation(); }
+        else buildDots();
+      } catch (err) {
+        // Keep showing the last good version; a typo in data.json won't blank the TV.
+        console.error(err);
+        if (!started) setTimeout(loadData, 30 * 1000);
+      }
+    }
+
+    loadData();
+    setInterval(loadData, 10 * 60 * 1000);   // check for new data every 10 minutes
+
+    // Full page reload once a night (around 3 AM) to pick up any changes to this file
+    // and keep a TV browser that runs for weeks fresh.
+    (function scheduleNightlyReload() {
+      const now = new Date();
+      const next = new Date(now);
+      next.setHours(3, 0, 0, 0);
+      if (next <= now) next.setDate(next.getDate() + 1);
+      setTimeout(() => location.reload(), next - now);
+    })();
+  </script>
+</body>
+</html>

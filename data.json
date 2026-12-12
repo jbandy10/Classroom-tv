@@ -1,0 +1,117 @@
+{
+  "settings": {
+    "roomTitle": "Room 117 · British Literature",
+    "slideDurationSeconds": 15
+  },
+  "leaderboards": [
+    {
+      "period": "1st Period",
+      "students": [
+        {
+          "name": "A. M.",
+          "score": "99.4%"
+        },
+        {
+          "name": "J. R.",
+          "score": "98.1%"
+        },
+        {
+          "name": "K. T.",
+          "score": "97.5%"
+        },
+        {
+          "name": "S. B.",
+          "score": "96.8%"
+        },
+        {
+          "name": "D. L.",
+          "score": "95.9%"
+        }
+      ]
+    },
+    {
+      "period": "2nd Period",
+      "students": [
+        {
+          "name": "M. C.",
+          "score": "100%"
+        },
+        {
+          "name": "E. W.",
+          "score": "98.7%"
+        },
+        {
+          "name": "T. H.",
+          "score": "97.2%"
+        },
+        {
+          "name": "R. P.",
+          "score": "96.4%"
+        },
+        {
+          "name": "L. N.",
+          "score": "95.0%"
+        }
+      ]
+    },
+    {
+      "period": "4th Period",
+      "students": [
+        {
+          "name": "C. D.",
+          "score": "99.1%"
+        },
+        {
+          "name": "B. G.",
+          "score": "98.4%"
+        },
+        {
+          "name": "N. K.",
+          "score": "97.9%"
+        },
+        {
+          "name": "P. S.",
+          "score": "96.2%"
+        },
+        {
+          "name": "V. J.",
+          "score": "95.5%"
+        }
+      ]
+    }
+  ],
+  "albumOfTheWeek": {
+    "title": "Tell All Your Friends",
+    "artist": "Taking Back Sunday",
+    "year": "2002",
+    "blurb": "A landmark early-2000s album known for its dual-vocal trade-offs and razor-sharp hooks.",
+    "coverUrl": ""
+  },
+  "movieOfTheWeek": {
+    "title": "National Treasure",
+    "year": "2004",
+    "director": "Jon Turteltaub",
+    "blurb": "A fast-paced heist adventure where American history clues lead to a centuries-old secret.",
+    "posterUrl": ""
+  },
+  "importantDates": [
+    {
+      "date": "Tue, Dec 15",
+      "title": "Reading Quiz — Act III",
+      "details": "Closed-book, 15 multiple-choice questions at the start of class.",
+      "tag": "Quiz"
+    },
+    {
+      "date": "Thu, Dec 17",
+      "title": "Rough Draft Due",
+      "details": "Submit via Schoology before 11:59 PM for peer review.",
+      "tag": "Due"
+    },
+    {
+      "date": "Fri, Dec 18",
+      "title": "Early Release Day",
+      "details": "Modified bell schedule—dismissal at 12:30 PM.",
+      "tag": "Event"
+    }
+  ]
+}
