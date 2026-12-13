@@ -209,6 +209,15 @@
         "opponent": "Walker",
         "note": "Home",
         "hideAfter": "2026-12-30"
+      },
+      {
+        "sport": "Boys Basketball",
+        "date": "Sat, Jan 2",
+        "time": "6:00 PM",
+        "homeAway": "vs",
+        "opponent": "McIntosh",
+        "note": "Home",
+        "hideAfter": "2027-01-02"
       }
     ]
   },
@@ -235,18 +244,18 @@
       "hideAfter": "2026-12-18"
     },
     {
-      "date": "Fri, Dec 18",
-      "title": "PBIS Spotlight Store Open",
-      "details": "Open all day.",
-      "tag": "Event",
-      "hideAfter": "2026-12-18"
-    },
-    {
-      "date": "Dec 21 – Jan 2",
+      "date": "Dec 21 – Jan 4",
       "title": "Semester Break",
       "details": "No school. Enjoy the break, Patriots!",
       "tag": "Break",
-      "hideAfter": "2027-01-02"
+      "hideAfter": "2027-01-04"
+    },
+    {
+      "date": "Tue, Jan 5",
+      "title": "2nd Semester Starts",
+      "details": "Welcome back! Spring semester classes begin.",
+      "tag": "Event",
+      "hideAfter": "2027-01-05"
     }
   ]
 }
